@@ -16,25 +16,33 @@ chưa chạy.
 - [x] `app/parser.py` — parse, đếm event/failure code, cửa sổ
       5m/15m/30m, ValueError khi raw_events thiếu/rỗng
 - [x] Test chạy thật: 3/3 PASS trên máy Lâm
-      (case mẫu total=10, kerberos_4771=6, ntlm_4776=4,
-      primary_user=j.doe, source_ip=10.8.4.33; case rỗng báo
-      lỗi; cửa sổ attempts neo timestamp cuối)
-- [x] git init + commit đầu (chưa push, chưa tạo repo GitHub)
+- [x] git init + commit đầu `f81c7b8`, đã push lên
+      github.com/khaclam-sec6/mini-soar
 
-Stub chưa làm, ghi rõ trong file: `enricher.py`, `scorer.py`,
-`main.py`, `responder.py`.
+## Phần 2 — Enricher + Scorer (26/12/2026)
 
-## Phần 2 — Enricher + Scorer (chưa duyệt)
+- [x] Chốt lại thang điểm (sửa mâu thuẫn 80 = critical nhưng
+      kỳ vọng medium): case mẫu 65 = HIGH + duyệt tay, không
+      auto-block IP VPN của người khác; chi tiết trong README
+- [x] `enricher.py`: `is_internal_ip`, đối chiếu phiên VPN
+      (other/own/none), lockout 24h SQLite, AbuseIPDB/VirusTotal
+      chỉ cho IP public + có key, thiếu key/IP nội bộ thì
+      `skipped` rõ lý do, lỗi mạng `unavailable`, timeout 5s
+- [x] `scorer.py`: risk 0–100, severity low/medium/high/
+      critical, risk_factors, MITRE T1110, recommended action,
+      `requires_human_approval`, `auto_block_allowed`
+- [x] Sửa warning pytest test trả dict ở Phần 1; thêm
+      `requirements-dev.txt` (pytest)
+- [x] Test thật trên máy Lâm: case mẫu 65/HIGH/duyệt tay,
+      own VPN 35/MEDIUM, IP public + intel xấu (mock) 85/
+      CRITICAL/auto-block, IP nội bộ skip intel, lockout 24h
+      cộng điểm 65→73→80 mà vẫn không auto-block IP VPN người
+      khác. Toàn bộ tests PASS (số lượng xem báo cáo Phần 2)
 
-- [ ] Chốt lại thang điểm (sửa mâu thuẫn 80 điểm = critical
-      nhưng kỳ vọng medium của quy trình Gemini)
-- [ ] `enricher.py`: đối chiếu phiên VPN
-      (other_users_vpn_session / own_vpn_session / none),
-      lịch sử lockout 24h SQLite, AbuseIPDB/VirusTotal cho IP
-      public (bỏ qua IP nội bộ RFC1918, thiếu key thì skip)
-- [ ] `scorer.py`: risk score 0-100, severity, MITRE T1110,
-      recommended action
-- [ ] Test thật: case mẫu ra đúng severity đã chốt
+Chưa verify thật: gọi AbuseIPDB/VirusTotal bằng API key thật
+(chưa có key — mới test mock + đường skip/unavailable).
+
+Stub chưa làm, ghi rõ trong file: `main.py`, `responder.py`.
 
 ## Phần 3 — FastAPI + ticket + alert (chưa duyệt)
 
@@ -42,7 +50,7 @@ Stub chưa làm, ghi rõ trong file: `enricher.py`, `scorer.py`,
       parser -> enricher -> scorer
 - [ ] Ticket GitHub Issues + alert Telegram
 - [ ] Thống nhất cấu trúc payload gửi Shuffle
-      (sửa lệch `incident_data.severity`)
+      (`severity` ở gốc incident dict)
 - [ ] Test thật bằng curl với sample_events.json
 
 ## Phần 4 — Active Response an toàn (chưa duyệt)
@@ -50,7 +58,8 @@ Stub chưa làm, ghi rõ trong file: `enricher.py`, `scorer.py`,
 - [ ] `responder.py`: dry-run mặc định, SYSTEM_ALLOWLIST,
       audit record
 - [ ] `POST /response/execute` + human approval
-- [ ] Deduplication theo event_id/fingerprint (TC06)
+- [ ] Deduplication theo event_id/fingerprint (TC06) — tránh
+      `record_lockout` tự cộng điểm
 
 ## Phần 5 — Shuffle playbook + end-to-end (chưa duyệt)
 
@@ -61,8 +70,8 @@ Stub chưa làm, ghi rõ trong file: `enricher.py`, `scorer.py`,
 
 ## Lỗi quy trình đã biết
 
-1. Thang điểm vs severity kỳ vọng mâu thuẫn (Phần 2).
+1. ~~Thang điểm vs severity mâu thuẫn~~ — đã sửa Phần 2.
 2. Payload Shuffle lệch cấu trúc (Phần 3/5).
 3. Thiếu endpoint `/response/execute` (Phần 3/4).
 4. `record_lockout` tự cộng điểm; dedup + TTL rollback chưa có
-   code (Phần 2/4).
+   code (Phần 4).

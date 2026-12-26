@@ -21,7 +21,12 @@ def load_sample() -> dict:
         return json.load(f)
 
 
-def test_sample_case_failed_logon_activity():
+def check_sample_case() -> dict:
+    """Assert the sample case and return the parsed result.
+
+    Kept separate from the pytest test below: pytest warns when a
+    test function returns a value (PytestReturnNotNoneWarning).
+    """
     result = parse_failed_logon_events(load_sample())
     assert result["event_type"] == "FAILED_LOGON_ACTIVITY"
     assert result["total_failures"] == 10
@@ -41,6 +46,10 @@ def test_sample_case_failed_logon_activity():
     assert result["last_seen"] == "2026-03-30T08:45:08Z"
     assert result["event_id"] == "EVT-2026-90412"
     return result
+
+
+def test_sample_case_failed_logon_activity():
+    check_sample_case()
 
 
 def test_empty_raw_events_raises():
@@ -74,7 +83,7 @@ def test_attempt_windows_anchor_at_last_event():
 
 
 if __name__ == "__main__":
-    sample_result = test_sample_case_failed_logon_activity()
+    sample_result = check_sample_case()
     print("PASS test_sample_case_failed_logon_activity")
     test_empty_raw_events_raises()
     print("PASS test_empty_raw_events_raises")
