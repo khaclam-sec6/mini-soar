@@ -103,12 +103,30 @@ Chưa làm: chặn thật firewall/AD (dry-run only), TTL rollback
 thật, Shuffle (Phần 5), VirusTotal key. Việc của Lâm: push
 commit Phần 4.
 
-## Phần 5 — Shuffle playbook + end-to-end (chưa duyệt)
+## Phần 5 — Shuffle playbook + end-to-end (26/12/2026)
 
-- [ ] Shuffle (cân nhắc RAM: OpenSearch nặng, có thể chạy
-      trong máy ảo riêng thay vì Windows chính)
-- [ ] Playbook Webhook -> Severity -> Ticket -> Alert -> Approval
-- [ ] Chạy ma trận TC01-TC06, ghi kết quả thật (không điền sẵn)
+- [x] Kiểm tra tài nguyên trước khi cài Shuffle: RAM trống
+      4,2/15,7 GB, Docker Desktop đang tắt, ổ D còn 153,3 GB.
+      Shuffle cần ~8 GB RAM cho OpenSearch → KHÔNG cài lên máy
+      Windows chính để tránh lag; chuyển phương án thay thế.
+- [x] `docs/shuffle-playbook.md`: playbook 5 node
+      Webhook -> Evaluate Severity (đọc `severity` ở gốc
+      payload) -> Create Ticket -> Dispatch Alert -> Human
+      Approval, kèm bước triển khai Shuffle khi có VM đủ mạnh
+      và bước bấm tay tạo workflow trên giao diện.
+- [x] `data/sample_incident.json` payload mẫu đúng định dạng
+      thật của `/ingest` + `scripts/send_shuffle_webhook.py`
+      (chưa cấu hình `SHUFFLE_WEBHOOK_URL` thì báo rõ, không
+      giả vờ đã gửi; đã chạy thử, exit 2 đúng thiết kế).
+- [x] Ma trận TC01-TC06 chạy thật trên máy Lâm bằng
+      `scripts/run_test_matrix.py`: 6/6 passed (lần đầu 4/6 do
+      lỗi kỳ vọng trong script, đã sửa và ghi rõ), kết quả ở
+      `docs/test-matrix.md`. Pytest toàn bộ: 27 passed.
+
+Chưa làm: Shuffle chạy thật (chờ VM/máy ≥8 GB RAM), chặn thật
+firewall/AD, VirusTotal key. Việc của Lâm: push commit Phần 5,
+tạo lại token GitHub/Telegram đã lộ qua ảnh chụp, lấy
+VirusTotal key.
 
 ## Lỗi quy trình đã biết
 

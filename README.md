@@ -8,7 +8,7 @@ hoạt Active Response có phê duyệt.
 Quy trình gốc do Gemini soạn:
 https://docs.google.com/document/d/1OUjTEsUoqSFUqldwLyqu15HZd44xrR3nDdqN8BcSZ5Y/edit
 
-## Trạng thái hiện tại — Phần 4 (26/12/2026)
+## Trạng thái hiện tại — Phần 5 (26/12/2026)
 
 Đã làm và verify thật trên máy:
 
@@ -27,6 +27,13 @@ https://docs.google.com/document/d/1OUjTEsUoqSFUqldwLyqu15HZd44xrR3nDdqN8BcSZ5Y/
   SYSTEM_ALLOWLIST + audit SQLite), endpoint
   `POST /response/execute` ép human approval,
   `app/dedup.py` deduplication TC06 (cửa sổ 10 phút).
+- **Phần 5:** ma trận TC01–TC06 chạy thật 6/6
+  (`scripts/run_test_matrix.py`, kết quả ở
+  `docs/test-matrix.md`); playbook Shuffle 5 node +
+  payload mẫu + script gửi webhook
+  (`docs/shuffle-playbook.md`,
+  `scripts/send_shuffle_webhook.py`,
+  `data/sample_incident.json`).
 - Test: 27 passed trên máy, cộng live test uvicorn thật
   Phần 4 (xem checklist).
 
@@ -34,7 +41,10 @@ Chưa làm / chưa verify thật (không giả vờ xong):
 
 - Chặn thật (firewall/AD): responder mới dry-run mô phỏng
   lệnh, yêu cầu chặn thật trả `not_implemented` rõ ràng.
-- Shuffle playbook — Phần 5.
+- Shuffle CHƯA chạy thật: lúc kiểm tra Phần 5 máy chỉ còn
+  4,2 GB RAM trống và Docker đang tắt, Shuffle cần ~8 GB
+  cho OpenSearch nên không cài ép làm lag máy. Playbook +
+  script đã sẵn, nối khi có VM/máy đủ mạnh.
 - VirusTotal chưa có key (threat intel thật mới 1/2 nguồn).
 
 ## Phần 2 — Enricher + Scorer
