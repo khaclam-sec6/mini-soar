@@ -70,20 +70,38 @@ Stub chưa làm, ghi rõ trong file: `responder.py`.
       `skipped` đúng lý do thiếu cấu hình, lockout ghi;
       sai key → 401; payload rỗng → 400; server đã dừng
 
-Chưa verify thật: tạo ticket GitHub và gửi alert Telegram
-thật (chưa có `GITHUB_TOKEN`, `TELEGRAM_BOT_TOKEN` +
-`TELEGRAM_CHAT_ID`); `API_SECRET_KEY` thật trong `.env`
-chưa đặt. Việc của Lâm: đặt secret thật, tạo GitHub token,
-tạo Telegram bot qua BotFather + lấy chat id, điền `.env`,
-rồi push commit Phần 3.
+Cập nhật sau Phần 3: Lâm đã đặt `API_SECRET_KEY` thật, tạo
+GitHub token + Telegram bot và điền `.env`; ticket tạo thật
+(issue #1, #2) và alert Telegram gửi thật thành công; commit
+Phần 3 đã push.
 
-## Phần 4 — Active Response an toàn (chưa duyệt)
+## Phần 4 — Active Response an toàn (26/12/2026)
 
-- [ ] `responder.py`: dry-run mặc định, SYSTEM_ALLOWLIST,
-      audit record
-- [ ] `POST /response/execute` + human approval
-- [ ] Deduplication theo event_id/fingerprint (TC06) — tránh
-      `record_lockout` tự cộng điểm
+- [x] `responder.py`: dry-run mặc định, SYSTEM_ALLOWLIST
+      (127.0.0.1, 10.8.0.1, 10.8.0.2, 192.168.1.1, 8.8.8.8)
+      chạm là abort, audit record SQLite + log,
+      `dry_run=False` trả `not_implemented`
+- [x] `POST /response/execute` + human approval: thiếu
+      `approved_by` khi cần duyệt → 403; critical IP public
+      `auto_block_allowed` qua không cần duyệt
+- [x] Deduplication TC06: khóa event_type + user + source IP,
+      cửa sổ 10 phút, SQLite `processed_incidents`; trùng
+      không tạo ticket/alert/lockout, trả `duplicate=True`
+- [x] Test cũ Phần 3 sửa theo hành vi dedup (ingest lại cùng
+      sự cố không còn 65→73; sự cố mới khác IP vẫn cộng điểm)
+- [x] Tests: 27 passed trên máy Lâm (22 cũ + 5 Phần 4)
+- [x] Live test thật: ingest lần 1 → ticket issue #3 + alert
+      Telegram thật (score 80 do lockout 24h tích lũy từ các
+      lần test trước, vẫn bắt duyệt tay vì IP VPN người khác);
+      ingest lần 2 ngay sau → `duplicate=True`, không ticket/
+      alert/lockout mới; response thiếu duyệt → 403; có
+      `approved_by` → dry-run + audit_id; IP allowlist 8.8.8.8
+      → abort; critical public giả lập → auto qua. Server đã
+      dừng sau test.
+
+Chưa làm: chặn thật firewall/AD (dry-run only), TTL rollback
+thật, Shuffle (Phần 5), VirusTotal key. Việc của Lâm: push
+commit Phần 4.
 
 ## Phần 5 — Shuffle playbook + end-to-end (chưa duyệt)
 
@@ -97,6 +115,6 @@ rồi push commit Phần 3.
 1. ~~Thang điểm vs severity mâu thuẫn~~ — đã sửa Phần 2.
 2. ~~Payload Shuffle lệch cấu trúc~~ — đã thống nhất Phần 3
    (`severity` ở gốc); playbook Phần 5 đọc theo cấu trúc này.
-3. Thiếu endpoint `/response/execute` (Phần 4).
-4. `record_lockout` tự cộng điểm — đã kiểm soát một phần ở
-   Phần 3; dedup + TTL rollback chưa có code (Phần 4).
+3. ~~Thiếu endpoint `/response/execute`~~ — đã thêm Phần 4.
+4. ~~`record_lockout` tự cộng điểm~~ — dedup TC06 xong Phần 4;
+   TTL rollback thật chờ khi có chặn thật.

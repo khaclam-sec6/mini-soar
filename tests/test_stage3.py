@@ -139,18 +139,25 @@ def test_ingest_sample_case_high_ticket_alert_skipped():
 
 
 def test_ingest_second_time_counts_recorded_lockout():
-    """Lockout is recorded after scoring, so the NEXT ingest of
-    the same user sees 1 lockout in 24h: 65 -> 73."""
+    """Lockout is recorded after scoring, so a NEW incident for
+    the same user (different source IP, not a Stage 4 duplicate)
+    sees 1 lockout in 24h. Re-ingesting the SAME incident is now
+    deduplicated instead (TC06, tests/test_stage4.py)."""
+    payload = load_sample_payload()
+    other_source = load_sample_payload()
+    for event in other_source["raw_events"]:
+        event["source_ip"] = "10.8.4.55"  # a.smith's VPN session
     with tempfile.TemporaryDirectory() as tmp:
         with stage3_env(Path(tmp) / "incidents.db"):
             with TestClient(app) as client:
-                first = client.post("/ingest", json=load_sample_payload(),
+                first = client.post("/ingest", json=payload,
                                     headers={"X-API-Key": TEST_API_KEY})
-                second = client.post("/ingest", json=load_sample_payload(),
+                second = client.post("/ingest", json=other_source,
                                      headers={"X-API-Key": TEST_API_KEY})
     assert first.json()["risk_score"] == 65
-    assert second.json()["risk_score"] == 73
+    assert second.json()["duplicate"] is False
     assert second.json()["details"]["previous_lockouts_24h"] == 1
+    assert second.json()["risk_score"] == 73
 
 
 def test_ingest_wrong_or_missing_api_key_401():

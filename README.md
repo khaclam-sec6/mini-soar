@@ -8,7 +8,7 @@ hoạt Active Response có phê duyệt.
 Quy trình gốc do Gemini soạn:
 https://docs.google.com/document/d/1OUjTEsUoqSFUqldwLyqu15HZd44xrR3nDdqN8BcSZ5Y/edit
 
-## Trạng thái hiện tại — Phần 3 (26/12/2026)
+## Trạng thái hiện tại — Phần 4 (26/12/2026)
 
 Đã làm và verify thật trên máy:
 
@@ -21,23 +21,21 @@ https://docs.google.com/document/d/1OUjTEsUoqSFUqldwLyqu15HZd44xrR3nDdqN8BcSZ5Y/
   VirusTotal chưa có key.
 - **Phần 3:** `app/main.py` (FastAPI `GET /health`,
   `POST /ingest`), `app/ticketing.py` (GitHub Issues),
-  `app/alerting.py` (Telegram) — chi tiết dưới.
-- Test: 22 passed trên máy (parser + enricher/scorer + Phần 3),
-  cộng live test uvicorn thật (xem checklist).
+  `app/alerting.py` (Telegram). Đã gửi thật: ticket issue
+  #1/#2/#3 và alert Telegram nhận được trên điện thoại.
+- **Phần 4:** `app/responder.py` (Active Response dry-run +
+  SYSTEM_ALLOWLIST + audit SQLite), endpoint
+  `POST /response/execute` ép human approval,
+  `app/dedup.py` deduplication TC06 (cửa sổ 10 phút).
+- Test: 27 passed trên máy, cộng live test uvicorn thật
+  Phần 4 (xem checklist).
 
 Chưa làm / chưa verify thật (không giả vờ xong):
 
-- `app/responder.py` (Active Response dry-run) — Phần 4,
-  vẫn là stub ghi rõ trong file.
+- Chặn thật (firewall/AD): responder mới dry-run mô phỏng
+  lệnh, yêu cầu chặn thật trả `not_implemented` rõ ràng.
 - Shuffle playbook — Phần 5.
-- Ticket GitHub + alert Telegram: code xong, test bằng mock,
-  nhưng **chưa gửi thật** vì chưa có `GITHUB_TOKEN` /
-  `TELEGRAM_BOT_TOKEN` + `TELEGRAM_CHAT_ID`. Thiếu cấu hình
-  thì trả `skipped` kèm lý do, không crash.
-- `API_SECRET_KEY` trong `.env` vẫn là placeholder
-  `change-me`: server từ chối ingest (503) cho tới khi đặt
-  secret thật. Live test Phần 3 dùng secret tạm qua biến
-  môi trường, không sửa `.env`.
+- VirusTotal chưa có key (threat intel thật mới 1/2 nguồn).
 
 ## Phần 2 — Enricher + Scorer
 
@@ -134,6 +132,23 @@ Giá trị placeholder trong `.env` (rỗng, `''`, `""`,
 `change-me`) được coi là chưa cấu hình ở cả ticketing,
 alerting và threat intel.
 
+## Phần 4 — Responder dry-run + approval + dedup
+
+- `app/responder.py`: `execute_containment_action(incident,
+  action, approved_by, dry_run=True)` — `block_ip` mô phỏng
+  lệnh iptables kèm TTL 1800s, `lock_user` mô phỏng khóa tài
+  khoản; `SYSTEM_ALLOWLIST` (127.0.0.1, gateway VPN, DC,
+  gateway chính, 8.8.8.8) chạm vào là abort; mọi hành động
+  ghi audit SQLite `response_audit` + log. `dry_run=False`
+  trả `not_implemented`, không giả vờ đã chặn.
+- `POST /response/execute`: xác thực `X-API-Key`; incident
+  `requires_human_approval` mà thiếu `approved_by` → 403;
+  IP VPN người khác không bao giờ auto-block; chỉ critical
+  IP public `auto_block_allowed` mới qua không cần duyệt.
+- `app/dedup.py` (TC06): khóa event_type + user + source IP,
+  cửa sổ 10 phút; trùng thì trả `duplicate=True` kèm incident
+  cũ, không tạo ticket/alert/lockout mới.
+
 Chạy server (chỉ trên máy này, chưa deploy):
 
 ```powershell
@@ -155,7 +170,8 @@ cd D:\mini-soar
 Không có pytest vẫn chạy từng file được:
 `.venv\Scripts\python tests\test_parser.py`,
 `.venv\Scripts\python tests\test_enricher_scorer.py` và
-`.venv\Scripts\python tests\test_stage3.py`
+`.venv\Scripts\python tests\test_stage3.py`,
+`.venv\Scripts\python tests\test_stage4.py`
 (file Phần 3 cần `httpx` trong requirements-dev cho TestClient).
 
 ## Lỗi đã biết trong quy trình Gemini
@@ -166,11 +182,11 @@ Không có pytest vẫn chạy từng file được:
    Phần 3**: response `/ingest` để `severity` ở cấp gốc;
    playbook Phần 5 phải đọc từ gốc, không đọc
    `incident_data.severity`.
-3. Endpoint `POST /response/execute` được playbook gọi nhưng
-   code mẫu `main.py` không có. Thêm ở Phần 4 cùng responder.
-4. `record_lockout` chạy mọi lần ingest làm điểm tự tăng —
-   **đã kiểm soát một phần ở Phần 3** (chỉ ghi sau chấm điểm,
-   severity ≥ medium); deduplication (TC06) và TTL rollback
-   vẫn chưa có code, xử lý ở Phần 4.
+3. ~~Endpoint `POST /response/execute` thiếu~~ — **đã thêm ở
+   Phần 4** cùng responder dry-run + human approval.
+4. ~~`record_lockout` tự cộng điểm~~ — **đã sửa**: ghi có kiểm
+   soát ở Phần 3 + deduplication TC06 ở Phần 4 (gửi lại cùng
+   sự cố trong 10 phút không tạo ticket/alert/lockout trùng).
+   TTL rollback cho lệnh chặn thật chưa có vì chưa chặn thật.
 
 Chi tiết từng phần: xem `STAGE_CHECKLIST.md`.
