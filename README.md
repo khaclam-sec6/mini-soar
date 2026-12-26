@@ -36,6 +36,12 @@ https://docs.google.com/document/d/1OUjTEsUoqSFUqldwLyqu15HZd44xrR3nDdqN8BcSZ5Y/
   `data/sample_incident.json`).
 - Test: 27 passed trên máy, cộng live test uvicorn thật
   Phần 4 (xem checklist).
+- **Phần 6 (tối 26/12/2026):** lớp điều phối n8n chạy thật
+  thay Shuffle (container `n8n` 3.7.6 bind `127.0.0.1:5678`,
+  ~424 MiB RAM lúc rảnh): workflow phân loại alert theo
+  risk_score (≥50 chờ người duyệt, <50 chỉ ghi log), test
+  thật hai nhánh đúng kỳ vọng. Chi tiết: `n8n/README.md`,
+  workflow: `n8n/mini-soar-n8n-workflow.json`.
 
 Chưa làm / chưa verify thật (không giả vờ xong):
 
@@ -44,7 +50,8 @@ Chưa làm / chưa verify thật (không giả vờ xong):
 - Shuffle CHƯA chạy thật: lúc kiểm tra Phần 5 máy chỉ còn
   4,2 GB RAM trống và Docker đang tắt, Shuffle cần ~8 GB
   cho OpenSearch nên không cài ép làm lag máy. Playbook +
-  script đã sẵn, nối khi có VM/máy đủ mạnh.
+  script đã sẵn, nối khi có VM/máy đủ mạnh. Vai trò điều
+  phối hiện do n8n đảm nhiệm (Phần 6, thư mục `n8n/`).
 - VirusTotal chưa có key (threat intel thật mới 1/2 nguồn).
 
 ## Phần 2 — Enricher + Scorer
