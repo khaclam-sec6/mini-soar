@@ -8,7 +8,7 @@ hoạt Active Response có phê duyệt.
 Quy trình gốc do Gemini soạn:
 https://docs.google.com/document/d/1OUjTEsUoqSFUqldwLyqu15HZd44xrR3nDdqN8BcSZ5Y/edit
 
-## Trạng thái hiện tại — Phần 2 (26/12/2026)
+## Trạng thái hiện tại — Phần 3 (26/12/2026)
 
 Đã làm và verify thật trên máy:
 
@@ -17,17 +17,27 @@ https://docs.google.com/document/d/1OUjTEsUoqSFUqldwLyqu15HZd44xrR3nDdqN8BcSZ5Y/
   6 event 4771 + 4 event 4776), `data/vpn_sessions.json`,
   `app/parser.py` chuẩn hóa log + cửa sổ attempts 5m/15m/30m.
 - **Phần 2:** `app/enricher.py` + `app/scorer.py` (chi tiết dưới).
-- Test: `tests/test_parser.py` + `tests/test_enricher_scorer.py`,
-  chạy thật PASS toàn bộ (xem checklist).
+  AbuseIPDB đã có key thật và gọi API thật thành công;
+  VirusTotal chưa có key.
+- **Phần 3:** `app/main.py` (FastAPI `GET /health`,
+  `POST /ingest`), `app/ticketing.py` (GitHub Issues),
+  `app/alerting.py` (Telegram) — chi tiết dưới.
+- Test: 22 passed trên máy (parser + enricher/scorer + Phần 3),
+  cộng live test uvicorn thật (xem checklist).
 
-Chưa làm (stub ghi rõ trong từng file, không giả vờ xong):
+Chưa làm / chưa verify thật (không giả vờ xong):
 
-- `app/main.py` (FastAPI `POST /ingest`, ticket, alert) — Phần 3.
-- `app/responder.py` (Active Response dry-run) — Phần 4.
+- `app/responder.py` (Active Response dry-run) — Phần 4,
+  vẫn là stub ghi rõ trong file.
 - Shuffle playbook — Phần 5.
-- Threat intel chưa gọi API thật: chưa có API key
-  AbuseIPDB/VirusTotal, code đã có và test bằng mock; thiếu key
-  thì trả `skipped/missing_api_key` rõ ràng.
+- Ticket GitHub + alert Telegram: code xong, test bằng mock,
+  nhưng **chưa gửi thật** vì chưa có `GITHUB_TOKEN` /
+  `TELEGRAM_BOT_TOKEN` + `TELEGRAM_CHAT_ID`. Thiếu cấu hình
+  thì trả `skipped` kèm lý do, không crash.
+- `API_SECRET_KEY` trong `.env` vẫn là placeholder
+  `change-me`: server từ chối ingest (503) cho tới khi đặt
+  secret thật. Live test Phần 3 dùng secret tạm qua biến
+  môi trường, không sửa `.env`.
 
 ## Phần 2 — Enricher + Scorer
 
@@ -86,6 +96,54 @@ Severity: low <35 · medium 35–59 · high 60–79 · critical ≥80.
   CRITICAL, được phép auto-block.
 - Chính user từ VPN của mình: 30 + 10 − 5 = 35 → MEDIUM.
 
+## Phần 3 — FastAPI + ticket + alert
+
+`app/main.py`:
+
+- `GET /health` — không cần auth.
+- `POST /ingest` — header `X-API-Key` phải khớp
+  `API_SECRET_KEY` trong `.env` (sai/thiếu → 401; secret vẫn
+  là placeholder `change-me` → 503). Payload không phải JSON
+  object hoặc `raw_events` thiếu/rỗng → 400.
+- Pipeline: parser → enricher (VPN context, lockout 24h,
+  threat intel chỉ cho IP public) → scorer → ticket → alert.
+- Response là incident dict với **`severity` ở cấp gốc**,
+  kèm `ticket`, `alert`, `lockout_recorded`. Đây là cấu trúc
+  payload chuẩn cho Shuffle ở Phần 5 (sửa lệch
+  `incident_data.severity` của quy trình gốc).
+- Ghi lockout có kiểm soát: chỉ ghi **sau khi chấm điểm** và
+  chỉ khi severity ≥ medium, nên sự cố hiện tại không tự cộng
+  điểm cho chính nó và nhiễu low không nuôi bộ đếm 24h. Gửi
+  lại cùng một sự cố nhiều lần vẫn cộng thêm dòng (điểm
+  lockout trần +15) — deduplication thật ở Phần 4 (TC06).
+
+`app/ticketing.py` — tạo GitHub Issue qua REST API khi
+severity ≥ medium và có đủ `GITHUB_TOKEN` +
+`GITHUB_REPO_OWNER` + `GITHUB_REPO_NAME`; labels `security`,
+`MITRE-T1110`, severity; body Markdown tóm tắt kỹ thuật.
+Thiếu cấu hình → `skipped/missing_github_config`, lỗi
+mạng/API → `unavailable` kèm HTTP status nếu có.
+
+`app/alerting.py` — gửi Telegram `sendMessage` (Markdown:
+severity, score, user, IP, link ticket nếu có) khi severity
+≥ medium và có `TELEGRAM_BOT_TOKEN` + `TELEGRAM_CHAT_ID`.
+Thiếu → `skipped/missing_telegram_config`. Token không bao
+giờ xuất hiện trong kết quả/lỗi trả về.
+
+Giá trị placeholder trong `.env` (rỗng, `''`, `""`,
+`change-me`) được coi là chưa cấu hình ở cả ticketing,
+alerting và threat intel.
+
+Chạy server (chỉ trên máy này, chưa deploy):
+
+```powershell
+cd D:\mini-soar
+.venv\Scripts\python -m uvicorn app.main:app --host 127.0.0.1 --port 8000
+```
+
+Rồi POST `data\sample_events.json` tới
+`http://127.0.0.1:8000/ingest` với header `X-API-Key`.
+
 ## Chạy test
 
 ```powershell
@@ -95,21 +153,24 @@ cd D:\mini-soar
 ```
 
 Không có pytest vẫn chạy từng file được:
-`.venv\Scripts\python tests\test_parser.py` và
-`.venv\Scripts\python tests\test_enricher_scorer.py`.
+`.venv\Scripts\python tests\test_parser.py`,
+`.venv\Scripts\python tests\test_enricher_scorer.py` và
+`.venv\Scripts\python tests\test_stage3.py`
+(file Phần 3 cần `httpx` trong requirements-dev cho TestClient).
 
 ## Lỗi đã biết trong quy trình Gemini
 
 1. ~~Thang điểm mâu thuẫn severity~~ — **đã sửa ở Phần 2**
    (thang điểm trên).
-2. Payload gửi Shuffle lệch cấu trúc: code mẫu POST
-   `enriched_incident` (severity ở gốc), playbook lại đọc
-   `incident_data.severity`. Scorer đã để `severity` ở gốc;
-   thống nhất nốt ở Phần 3/5.
+2. ~~Payload gửi Shuffle lệch cấu trúc~~ — **đã thống nhất ở
+   Phần 3**: response `/ingest` để `severity` ở cấp gốc;
+   playbook Phần 5 phải đọc từ gốc, không đọc
+   `incident_data.severity`.
 3. Endpoint `POST /response/execute` được playbook gọi nhưng
-   code mẫu `main.py` không có. Thêm ở Phần 3/4.
-4. `record_lockout` chạy mọi lần ingest làm điểm tự tăng;
-   deduplication (TC06) và TTL rollback chưa có code.
-   Xử lý ở Phần 4.
+   code mẫu `main.py` không có. Thêm ở Phần 4 cùng responder.
+4. `record_lockout` chạy mọi lần ingest làm điểm tự tăng —
+   **đã kiểm soát một phần ở Phần 3** (chỉ ghi sau chấm điểm,
+   severity ≥ medium); deduplication (TC06) và TTL rollback
+   vẫn chưa có code, xử lý ở Phần 4.
 
 Chi tiết từng phần: xem `STAGE_CHECKLIST.md`.

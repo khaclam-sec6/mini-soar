@@ -39,19 +39,43 @@ chưa chạy.
       cộng điểm 65→73→80 mà vẫn không auto-block IP VPN người
       khác. Toàn bộ tests PASS (số lượng xem báo cáo Phần 2)
 
-Chưa verify thật: gọi AbuseIPDB/VirusTotal bằng API key thật
-(chưa có key — mới test mock + đường skip/unavailable).
+Cập nhật sau Phần 2: AbuseIPDB đã có key thật, gọi API thật
+thành công (8.8.8.8 → score 0, US). VirusTotal chưa có key.
 
-Stub chưa làm, ghi rõ trong file: `main.py`, `responder.py`.
+Stub chưa làm, ghi rõ trong file: `responder.py`.
 
-## Phần 3 — FastAPI + ticket + alert (chưa duyệt)
+## Phần 3 — FastAPI + ticket + alert (26/12/2026)
 
-- [ ] `main.py`: `POST /ingest`, xác thực `X-API-Key`,
+- [x] `main.py`: `GET /health`, `POST /ingest` xác thực
+      `X-API-Key` (sai/thiếu → 401, payload lỗi/rỗng → 400,
+      `API_SECRET_KEY` còn placeholder `change-me` → 503),
       parser -> enricher -> scorer
-- [ ] Ticket GitHub Issues + alert Telegram
-- [ ] Thống nhất cấu trúc payload gửi Shuffle
-      (`severity` ở gốc incident dict)
-- [ ] Test thật bằng curl với sample_events.json
+- [x] `ticketing.py`: GitHub Issues khi severity ≥ medium,
+      labels security/MITRE-T1110/severity, body Markdown;
+      thiếu token → `skipped` rõ lý do (test mock)
+- [x] `alerting.py`: Telegram sendMessage khi severity
+      ≥ medium; thiếu bot token/chat id → `skipped` rõ lý do
+      (test mock, token không lộ trong lỗi)
+- [x] Thống nhất cấu trúc payload: `severity` ở gốc incident
+      dict trong response `/ingest`
+- [x] Ghi lockout có kiểm soát: chỉ sau chấm điểm, severity
+      ≥ medium (ingest lần 2 cùng user: 65 → 73)
+- [x] Placeholder `.env` (rỗng/`''`/`""`/`change-me`) coi là
+      chưa cấu hình ở ticketing/alerting/threat intel
+- [x] Tests: 22 passed trên máy Lâm (9 cũ + 13 Phần 3);
+      1 StarletteDeprecationWarning về httpx, không ảnh hưởng
+- [x] Live test uvicorn thật (DB lockout tạm, secret tạm qua
+      biến môi trường vì `.env` còn `change-me`):
+      `/health` 200; POST sample → 200, HIGH, 65, ticket/alert
+      `skipped` đúng lý do thiếu cấu hình, lockout ghi;
+      sai key → 401; payload rỗng → 400; server đã dừng
+
+Chưa verify thật: tạo ticket GitHub và gửi alert Telegram
+thật (chưa có `GITHUB_TOKEN`, `TELEGRAM_BOT_TOKEN` +
+`TELEGRAM_CHAT_ID`); `API_SECRET_KEY` thật trong `.env`
+chưa đặt. Việc của Lâm: đặt secret thật, tạo GitHub token,
+tạo Telegram bot qua BotFather + lấy chat id, điền `.env`,
+rồi push commit Phần 3.
 
 ## Phần 4 — Active Response an toàn (chưa duyệt)
 
@@ -71,7 +95,8 @@ Stub chưa làm, ghi rõ trong file: `main.py`, `responder.py`.
 ## Lỗi quy trình đã biết
 
 1. ~~Thang điểm vs severity mâu thuẫn~~ — đã sửa Phần 2.
-2. Payload Shuffle lệch cấu trúc (Phần 3/5).
-3. Thiếu endpoint `/response/execute` (Phần 3/4).
-4. `record_lockout` tự cộng điểm; dedup + TTL rollback chưa có
-   code (Phần 4).
+2. ~~Payload Shuffle lệch cấu trúc~~ — đã thống nhất Phần 3
+   (`severity` ở gốc); playbook Phần 5 đọc theo cấu trúc này.
+3. Thiếu endpoint `/response/execute` (Phần 4).
+4. `record_lockout` tự cộng điểm — đã kiểm soát một phần ở
+   Phần 3; dedup + TTL rollback chưa có code (Phần 4).

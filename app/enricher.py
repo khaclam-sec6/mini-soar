@@ -206,12 +206,21 @@ def _skipped(reason: str) -> dict:
     return {"status": "skipped", "reason": reason}
 
 
+def _configured_key(value: str | None) -> str:
+    """Normalize an API key from .env; placeholder values
+    (empty, '', "", change-me) count as not configured."""
+    key = (value or "").strip()
+    return "" if key in {"", "''", '""', "change-me"} else key
+
+
 def check_abuseipdb(ip: str | None, api_key: str | None = None) -> dict:
     """AbuseIPDB reputation. Skips internal IPs / missing key;
     network or API errors return status=unavailable, never raise."""
     if is_internal_ip(ip):
         return _skipped("internal_ip")
-    key = api_key if api_key is not None else os.getenv("ABUSEIPDB_API_KEY")
+    key = _configured_key(
+        api_key if api_key is not None else os.getenv("ABUSEIPDB_API_KEY")
+    )
     if not key:
         return _skipped("missing_api_key")
     try:
@@ -239,7 +248,9 @@ def check_virustotal(ip: str | None, api_key: str | None = None) -> dict:
     """VirusTotal IP verdicts. Same skip/unavailable contract."""
     if is_internal_ip(ip):
         return _skipped("internal_ip")
-    key = api_key if api_key is not None else os.getenv("VIRUSTOTAL_API_KEY")
+    key = _configured_key(
+        api_key if api_key is not None else os.getenv("VIRUSTOTAL_API_KEY")
+    )
     if not key:
         return _skipped("missing_api_key")
     try:
