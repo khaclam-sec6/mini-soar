@@ -1,0 +1,97 @@
+{
+    "detection_time": "2026-03-30T08:45:10Z",
+    "event_id": "EVT-2026-90412",
+    "raw_events": [
+        {
+            "caller_computer": "WS-0142",
+            "event_code": 4771,
+            "failure_code": "0x18",
+            "source_ip": "10.8.4.33",
+            "timestamp": "2026-03-30T08:42:01Z",
+            "username": "j.doe",
+            "workstation": "WIN-K3J8Q2"
+        },
+        {
+            "caller_computer": "WS-0142",
+            "event_code": 4771,
+            "failure_code": "0x18",
+            "source_ip": "10.8.4.33",
+            "timestamp": "2026-03-30T08:42:35Z",
+            "username": "j.doe",
+            "workstation": "WIN-K3J8Q2"
+        },
+        {
+            "caller_computer": "WS-0142",
+            "event_code": 4771,
+            "failure_code": "0x18",
+            "source_ip": "10.8.4.33",
+            "timestamp": "2026-03-30T08:43:10Z",
+            "username": "j.doe",
+            "workstation": "WIN-K3J8Q2"
+        },
+        {
+            "caller_computer": "WS-0142",
+            "event_code": 4771,
+            "failure_code": "0x18",
+            "source_ip": "10.8.4.33",
+            "timestamp": "2026-03-30T08:43:48Z",
+            "username": "j.doe",
+            "workstation": "WIN-K3J8Q2"
+        },
+        {
+            "caller_computer": "WS-0142",
+            "event_code": 4771,
+            "failure_code": "0x18",
+            "source_ip": "10.8.4.33",
+            "timestamp": "2026-03-30T08:44:02Z",
+            "username": "j.doe",
+            "workstation": "WIN-K3J8Q2"
+        },
+        {
+            "caller_computer": "WS-0142",
+            "event_code": 4771,
+            "failure_code": "0x18",
+            "source_ip": "10.8.4.33",
+            "timestamp": "2026-03-30T08:44:20Z",
+            "username": "j.doe",
+            "workstation": "WIN-K3J8Q2"
+        },
+        {
+            "caller_computer": "WS-0142",
+            "event_code": 4776,
+            "failure_code": "0xc000006a",
+            "source_ip": "10.8.4.33",
+            "timestamp": "2026-03-30T08:44:40Z",
+            "username": "j.doe",
+            "workstation": "WIN-K3J8Q2"
+        },
+        {
+            "caller_computer": "WS-0142",
+            "event_code": 4776,
+            "failure_code": "0xc000006a",
+            "source_ip": "10.8.4.33",
+            "timestamp": "2026-03-30T08:44:55Z",
+            "username": "j.doe",
+            "workstation": "WIN-K3J8Q2"
+        },
+        {
+            "caller_computer": "WS-0142",
+            "event_code": 4776,
+            "failure_code": "0xc000006a",
+            "source_ip": "10.8.4.33",
+            "timestamp": "2026-03-30T08:45:02Z",
+            "username": "j.doe",
+            "workstation": "WIN-K3J8Q2"
+        },
+        {
+            "caller_computer": "WS-0142",
+            "event_code": 4776,
+            "failure_code": "0xc000006a",
+            "source_ip": "10.8.4.33",
+            "timestamp": "2026-03-30T08:45:08Z",
+            "username": "j.doe",
+            "workstation": "WIN-K3J8Q2"
+        }
+    ],
+    "source_collector": "DC01.corp.internal"
+}
